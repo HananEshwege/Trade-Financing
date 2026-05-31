@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>JPM Trade Finance Portal - Demo</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root{--navy:#0A2540;--navy2:#1B3A5C;--accent:#1A73E8;--accent2:#1557B0;--green:#10B981;--amber:#F59E0B;--red:#EF4444;--bg:#F4F6FA;--surface:#FFFFFF;--border:#E2E8F0;--text:#0F172A;--muted:#64748B;}
+  html,body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
+  .navy{background:var(--navy);} .navy-text{color:var(--navy);} .accent-text{color:var(--accent);}
+  .pill{display:inline-flex;align-items:center;gap:.3rem;font-size:11px;font-weight:600;padding:2px 8px;border-radius:9999px;}
+  .pill-green{background:#D1FAE5;color:#065F46;} .pill-amber{background:#FEF3C7;color:#92400E;}
+  .pill-red{background:#FEE2E2;color:#991B1B;} .pill-blue{background:#DBEAFE;color:#1E40AF;}
+  .pill-gray{background:#E2E8F0;color:#334155;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;}
+  .nav-item{display:flex;align-items:center;gap:.75rem;padding:.55rem .9rem;border-radius:8px;font-size:14px;color:#CBD5E1;cursor:pointer;}
+  .nav-item:hover{background:rgba(255,255,255,.06);color:#fff;}
+  .nav-item.active{background:var(--accent);color:#fff;font-weight:600;}
+  .nav-item.locked{color:#475569;cursor:not-allowed;opacity:.65;}
+  .nav-item.locked:hover{background:transparent;color:#475569;}
+  .nav-num{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;}
+  .nav-item.active .nav-num{background:#fff;color:var(--accent);}
+  .nav-item.done .nav-num{background:var(--green);color:#fff;}
+  .nav-item.done{color:#94A3B8;}
+  .screen{display:none;} .screen.active{display:block;}
+  .kpi{padding:18px;}
+  .kpi .label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+  .kpi .value{font-size:28px;font-weight:700;color:var(--navy);margin-top:6px;}
+  .kpi .delta{font-size:12px;font-weight:600;margin-top:4px;}
+  .btn{display:inline-flex;align-items:center;gap:.45rem;padding:9px 16px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:all .15s;}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover{background:var(--accent2);}
+  .btn-primary:disabled{background:#CBD5E1;cursor:not-allowed;}
+  .btn-secondary{background:#fff;color:var(--navy);border-color:var(--border);}
+  .btn-secondary:hover{background:#F8FAFC;}
+  .btn-success{background:var(--green);color:#fff;}
+  .btn-danger{background:#fff;color:var(--red);border-color:#FCA5A5;}
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600;padding:10px 14px;background:#F8FAFC;border-bottom:1px solid var(--border);}
+  td{padding:14px;border-bottom:1px solid var(--border);}
+  tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:#F8FAFC;}
+  .section-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:12px;}
+  .stage-step{display:flex;align-items:center;gap:8px;}
+  .stage-step .dot{width:24px;height:24px;border-radius:50%;background:var(--border);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+  .stage-step.done .dot{background:var(--green);color:#fff;}
+  .stage-step.current .dot{background:var(--accent);color:#fff;}
+  .stage-line{flex:1;height:2px;background:var(--border);margin:0 4px;}
+  .stage-line.done{background:var(--green);}
+  .doc-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:#fff;}
+  .doc-icon{width:32px;height:32px;border-radius:6px;background:#EFF6FF;display:flex;align-items:center;justify-content:center;color:var(--accent);}
+  .progress{height:6px;background:var(--border);border-radius:9999px;overflow:hidden;}
+  .progress > div{height:100%;background:var(--accent);transition:width .8s ease;}
+  .stat-mini{padding:14px;background:#F8FAFC;border-radius:8px;}
+  .stat-mini .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:600;letter-spacing:.5px;}
+  .stat-mini .val{font-size:20px;font-weight:700;color:var(--navy);margin-top:4px;}
+  .scrollbar::-webkit-scrollbar{width:6px;}
+  .row-actions{display:flex;gap:4px;margin-left:8px;}
+  .row-actions .btn-mini{font-size:11px;padding:4px 8px;border-radius:4px;border:1px solid var(--border);background:#fff;color:var(--navy);cursor:pointer;font-weight:600;}
+  .row-actions .btn-mini:hover{background:#F8FAFC;}
+  .row-actions .btn-mini.primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .row-actions .btn-mini.primary:hover{background:var(--accent2);}
+  
+  .scrollbar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px;}
+
+  /* Click-to-fill (Origination only) */
+  .field-fill{position:relative;}
+  .field-fill label{display:block;font-size:12px;font-weight:600;color:var(--navy);margin-bottom:6px;}
+  .field-fill input,.field-fill select{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit;background:#fff;cursor:pointer;color:var(--text);transition:all .25s;min-height:38px;}
+  .field-fill input::placeholder{color:#94A3B8;}
+  .field-fill.filled input,.field-fill.filled select{border:1px solid var(--border);background:#fff;color:var(--text);cursor:text;font-style:normal;}
+  .field-fill.flash input,.field-fill.flash select{background:#DBEAFE;border-color:var(--accent);box-shadow:0 0 0 3px rgba(26,115,232,.2);}
+  .field-fill .hint{font-size:10px;color:var(--accent);margin-top:3px;font-weight:500;}
+  .field-fill.filled .hint{display:none;}
+  .demo-banner{background:linear-gradient(90deg,#1A73E8,#0A2540);color:#fff;padding:8px 16px;font-size:12px;display:flex;align-items:center;justify-content:space-between;}
+</style>
+</head>
+<body>
+<div class="flex min-h-screen">
+
+  <!-- SIDEBAR -->
+  <aside class="w-64 navy text-white flex flex-col" style="min-height:100vh">
+    <div class="px-5 py-5 flex items-center gap-3 border-b border-white/10">
+      <div class="w-9 h-9 rounded-lg bg-white flex items-center justify-center font-bold text-lg navy-text">J</div>
+      <div>
+        <div class="text-sm font-bold">JPM Trade Finance</div>
+        <div class="text-xs text-white/60">Inventory Finance Portal</div>
+      </div>
+    </div>
+
+    <div class="px-3 py-4 scrollbar overflow-y-auto flex-1">
+      <div class="text-[10px] text-white/40 font-bold uppercase tracking-wider px-3 mb-2">Workspace</div>
+      <div class="nav-item active" data-screen="dashboard"><span>◧</span> Dashboard</div>
+      <div class="nav-item" data-screen="reporting"><span>◉</span> Portfolio Reporting</div>
+
+      <div class="text-[10px] text-white/40 font-bold uppercase tracking-wider px-3 mb-2 mt-6" id="deal-label">Deal Lifecycle</div>
+      <div class="nav-item locked" data-screen="origination" data-deal><span class="nav-num">1</span> Origination</div>
+      <div class="nav-item locked" data-screen="dd" data-deal><span class="nav-num">2</span> Due Diligence</div>
+      <div class="nav-item locked" data-screen="decision" data-deal><span class="nav-num">3</span> Credit Decision</div>
+      <div class="nav-item locked" data-screen="drawdown" data-deal><span class="nav-num">4</span> Drawdown</div>
+      <div class="nav-item locked" data-screen="monitoring" data-deal><span class="nav-num">5</span> Monitoring</div>
+    </div>
+
+    <div class="px-5 py-3 border-t border-white/10 flex items-center gap-3">
+      <div class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center font-semibold text-sm">SC</div>
+      <div>
+        <div class="text-sm font-semibold">Sarah Chen</div>
+        <div class="text-xs text-white/60">Sr. Relationship Manager</div>
+      </div>
+    </div>
+    <div class="px-3 py-2 border-t border-white/10">
+      <button onclick="resetDemo()" class="text-xs text-white/60 hover:text-white px-2">↺ Reset demo</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 flex flex-col">
+    <header class="bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-between">
+      <div>
+        <div class="text-xs text-slate-500" id="breadcrumb">Workspace / Dashboard</div>
+        <h1 class="text-xl font-bold navy-text mt-0.5" id="page-title">Dashboard</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="btn btn-secondary">⌕ Search</button>
+        <button class="btn btn-primary" onclick="startNewDeal()">+ New Deal</button>
+      </div>
+    </header>
+
+    <div class="p-8">
+
+      <!-- ============ DASHBOARD ============ -->
+      <section class="screen active" id="dashboard">
+        <div class="grid grid-cols-4 gap-4 mb-6">
+          <div class="card kpi"><div class="label">Active Deals</div><div class="value">146</div><div class="delta" style="color:var(--green)">▲ 11 this month</div></div>
+          <div class="card kpi"><div class="label">Total Exposure</div><div class="value">$842M</div><div class="delta" style="color:var(--green)">▲ 4.3% MoM</div></div>
+          <div class="card kpi"><div class="label">Avg. Advance Rate</div><div class="value">68%</div><div class="delta" style="color:var(--muted)">Target 65-75%</div></div>
+          <div class="card kpi"><div class="label">Realized Failure Rate</div><div class="value">1.8%</div><div class="delta" style="color:var(--green)">▼ 0.3% YoY</div></div>
+        </div>
+
+        <div class="card mb-6">
+          <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+            <h2 class="font-bold navy-text">Recent Deals</h2>
+            <div class="flex items-center gap-2 text-sm text-slate-500">
+              <span class="pill pill-blue">All</span><span class="pill pill-gray">Pending DD</span><span class="pill pill-gray">Awaiting Decision</span><span class="pill pill-gray">Active</span>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>Deal ID</th><th>Counterparty</th><th>Asset</th><th>Amount</th><th>Stage</th><th>RM</th><th>Status</th></tr></thead>
+            <tbody id="deals-table">
+              <tr><td class="font-mono text-xs">TF-2026-0408</td><td><div class="font-semibold">Nordic Auto Imports AS</div><div class="text-xs text-slate-500">Oslo, NO</div></td><td>22x BMW X5</td><td class="font-semibold">$1,240,000</td><td><span class="pill pill-blue">Monitoring</span></td><td>L. Park</td><td><span class="pill pill-green">On Track</span></td></tr>
+              <tr><td class="font-mono text-xs">TF-2026-0405</td><td><div class="font-semibold">PT Mitra Logistik</div><div class="text-xs text-slate-500">Jakarta, ID</div></td><td>15x Hino 500 Series</td><td class="font-semibold">$680,000</td><td><span class="pill pill-amber">DD</span></td><td>M. Tan</td><td><span class="pill pill-amber">Pending Docs</span></td></tr>
+              <tr><td class="font-mono text-xs">TF-2026-0401</td><td><div class="font-semibold">Hudson Marine Supply</div><div class="text-xs text-slate-500">Houston, US</div></td><td>Container fleet</td><td class="font-semibold">$2,100,000</td><td><span class="pill pill-blue">Monitoring</span></td><td>D. Rivera</td><td><span class="pill pill-amber">Covenant Watch</span></td></tr>
+              <tr><td class="font-mono text-xs">TF-2026-0398</td><td><div class="font-semibold">Andes Mining Equipment</div><div class="text-xs text-slate-500">Lima, PE</div></td><td>8x CAT 793F</td><td class="font-semibold">$4,800,000</td><td><span class="pill pill-blue">Decision</span></td><td>R. Silva</td><td><span class="pill pill-blue">Awaiting Approval</span></td></tr>
+              <tr><td class="font-mono text-xs">TF-2026-0395</td><td><div class="font-semibold">Kowloon Electronics Trading</div><div class="text-xs text-slate-500">Hong Kong, HK</div></td><td>Consumer electronics</td><td class="font-semibold">$1,560,000</td><td><span class="pill pill-blue">Monitoring</span></td><td>K. Lee</td><td><span class="pill pill-green">On Track</span></td></tr>
+            </tbody>
+          </table>
+          <div class="px-5 py-4 border-t border-slate-200 text-center" id="empty-cta">
+            <p class="text-sm text-slate-500 mb-2">No new origination this week. Start one to walk the full lifecycle.</p>
+            <button class="btn btn-primary" onclick="startNewDeal()">+ New Deal</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="card p-5">
+            <h3 class="font-bold navy-text mb-3">Alerts &amp; Tasks</h3>
+            <div class="space-y-2 text-sm">
+              <div class="flex items-start gap-3 p-3 rounded-lg" style="background:#FEF2F2;"><span class="pill pill-red">Action</span><div><strong>Hudson Marine Supply</strong> - DSCR covenant breach (1.18 vs. 1.25 required).</div></div>
+              <div class="flex items-start gap-3 p-3 rounded-lg" style="background:#FFFBEB;"><span class="pill pill-amber">Soon</span><div><strong>PT Mitra Logistik</strong> - cargo insurance certificate expires in 12 days.</div></div>
+              <div class="flex items-start gap-3 p-3 rounded-lg" style="background:#EFF6FF;"><span class="pill pill-blue">Info</span><div>Andes Mining decision packet ready for Underwriter sign-off.</div></div>
+            </div>
+          </div>
+          <div class="card p-5"><h3 class="font-bold navy-text mb-3">Exposure by Region</h3><canvas id="dash-region" height="180"></canvas></div>
+        </div>
+      </section>
+
+      <!-- ============ ORIGINATION (new deal, click-to-fill) ============ -->
+      <section class="screen" id="origination">
+        <div class="card p-6 mb-6">
+          <div class="flex items-center mb-1">
+            <div class="stage-step current"><div class="dot">1</div><div class="ml-1 text-xs font-semibold navy-text">Origination</div></div>
+            <div class="stage-line"></div>
+            <div class="stage-step"><div class="dot">2</div><div class="ml-1 text-xs font-semibold text-slate-500">DD</div></div>
+            <div class="stage-line"></div>
+            <div class="stage-step"><div class="dot">3</div><div class="ml-1 text-xs font-semibold text-slate-500">Decision</div></div>
+            <div class="stage-line"></div>
+            <div class="stage-step"><div class="dot">4</div><div class="ml-1 text-xs font-semibold text-slate-500">Drawdown</div></div>
+            <div class="stage-line"></div>
+            <div class="stage-step"><div class="dot">5</div><div class="ml-1 text-xs font-semibold text-slate-500">Monitoring</div></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-6">
+          <div class="col-span-2 card p-6">
+            <div class="flex items-center justify-between mb-1">
+              <h2 class="font-bold navy-text">New Inventory Finance Deal</h2>
+              <span class="pill pill-blue">TF-2026-0412 (Draft)</span>
+            </div>
+            <p class="text-sm text-slate-500 mb-5">Capture counterparty, asset, and commercial terms.</p>
+
+            <div class="flex items-center justify-between mb-2">
+              <div class="section-title m-0">Product</div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mb-6">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5" style="color:var(--navy)">Product type</label>
+                <select id="product-type" class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-white">
+                  <option value="inventory" selected>Inventory Finance</option>
+                  <option value="scf" disabled>Supply Chain Finance (coming soon)</option>
+                  <option value="wc" disabled>Working Capital (coming soon)</option>
+                  <option value="lc" disabled>Letter of Credit (coming soon)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5" style="color:var(--navy)">Sub-type</label>
+                <select class="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-white">
+                  <option>Floor-plan / Dealer inventory</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between mb-2">
+              <div class="section-title m-0">Buyer (Borrower)</div>
+            </div>
+            <div id="orig-buyer" class="grid grid-cols-2 gap-3 mb-6">
+              <div class="field-fill" data-fill="Sunrise Trucking Ltd"><label>Legal entity</label><input placeholder="" readonly></div>
+              <div class="field-fill" data-fill="Israel (IL)"><label>Country / Jurisdiction</label><input placeholder="" readonly></div>
+              <div class="field-fill" data-fill="Commercial Vehicle Dealership"><label>Industry</label><input placeholder="" readonly></div>
+              <div class="field-fill" data-fill="Yes"><label>Existing JPM relationship?</label><input placeholder="" readonly></div>
+              <div class="field-fill" data-fill="2019"><label>Customer since (year)</label><input placeholder="" readonly></div>
+            </div>
+
+            <div class="flex items-center justify-between mb-2">
+              <div class="section-title m-0">Seller / Supplier</div>
+              
+            </div>
+            <div id="orig-seller" class="grid grid-cols-2 gap-3 mb-6">
+              <div class="field-fill" data-fill="Volvo Trucks Sweden AB"><label>Supplier</label><input placeholder="" readonly></div>
+              <div class="field-fill" data-fill="Sweden (SE)"><label>Country</label><input placeholder="" readonly></div>
+            </div>
+
+            <div class="flex items-center justify-between mb-2">
+              <div class="section-title m-0">Asset &amp; Commercial Terms</div>
+              
+            </div>
+            <div id="orig-terms" class="grid grid-cols-3 gap-3">
+              <div class="field-fill" data-fill="Heavy Commercial Vehicles"><label>Asset class</label><input placeholder="" readonly></div>
+              <div class="field-fill" data-fill="Volvo FH16 750"><label>Unit description</label><input placeholder="" readonly></div>
+              <div class="field-fill" data-fill="10"><label>Units (total)</label><input placeholder="" readonly></div>
+              <div class="field-fill" data-fill="85,000"><label>Unit price (USD)</label><input placeholder="" readonly></div>
+              <div class="field-fill" data-fill="5"><label>Units to finance</label><input placeholder="" readonly></div>
+              <div class="field-fill" data-fill="425,000"><label>Requested advance (USD)</label><input placeholder="" readonly></div>
+              <div class="field-fill" data-fill="9"><label>Tenor (months)</label><input placeholder="" readonly></div>
+              <div class="field-fill" data-fill="Sell-through to end customers"><label>Repayment source</label><input placeholder="" readonly></div>
+              <div class="field-fill" data-fill="Yes"><label>Cross-border?</label><input placeholder="" readonly></div>
+              <div class="field-fill" data-fill="Sweden"><label>Shipping origin</label><input placeholder="" readonly></div>
+              <div class="field-fill" data-fill="Israel"><label>Shipping destination</label><input placeholder="" readonly></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card p-5 mb-4">
+              <h3 class="font-bold navy-text text-sm mb-1" id="cp-title">Counterparty Snapshot</h3>
+              <div class="text-xs text-slate-500 mb-3" id="cp-subtitle">Auto-loads once Buyer entity is filled.</div>
+              <div class="space-y-2 text-sm" id="cp-snapshot" style="opacity:.4">
+                <div class="flex justify-between"><span class="text-slate-500">Internal rating</span><span class="font-semibold">-</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Existing exposure</span><span class="font-semibold">-</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Single-name limit</span><span class="font-semibold">-</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Days past due</span><span class="font-semibold">-</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">KYC refresh</span><span class="font-semibold">-</span></div>
+              </div>
+              <div class="text-xs text-slate-500 mt-2" id="cp-hint" style="display:none">Pulled from JPM Customer Master, last updated 27 May 2026.</div>
+            </div>
+            
+            <div class="flex flex-col gap-2">
+              <button class="btn btn-primary justify-center" id="btn-submit-dd" onclick="advanceTo('dd', 1)" disabled>Submit to Due Diligence →</button>
+              <button class="btn btn-secondary justify-center">Save draft</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ DUE DILIGENCE ============ -->
+      <section class="screen" id="dd">
+        <div class="card p-6 mb-6">
+          <div class="flex items-center mb-1">
+            <div class="stage-step done"><div class="dot">✓</div><div class="ml-1 text-xs font-semibold text-slate-700">Origination</div></div>
+            <div class="stage-line done"></div>
+            <div class="stage-step current"><div class="dot">2</div><div class="ml-1 text-xs font-semibold navy-text">Due Diligence</div></div>
+            <div class="stage-line"></div>
+            <div class="stage-step"><div class="dot">3</div><div class="ml-1 text-xs font-semibold text-slate-500">Decision</div></div>
+            <div class="stage-line"></div>
+            <div class="stage-step"><div class="dot">4</div><div class="ml-1 text-xs font-semibold text-slate-500">Drawdown</div></div>
+            <div class="stage-line"></div>
+            <div class="stage-step"><div class="dot">5</div><div class="ml-1 text-xs font-semibold text-slate-500">Monitoring</div></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-6">
+          <div class="col-span-2 space-y-6">
+            <div class="card p-6">
+              <h2 class="font-bold navy-text mb-1">Data Sources</h2>
+              <p class="text-sm text-slate-500 mb-4">Auto-pulled where systems are connected. Anything missing can be uploaded manually.</p>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="border border-slate-200 rounded-lg p-3 flex items-center justify-between" style="background:#F0FDF4">
+                  <div><div class="font-semibold text-sm">Salesforce CRM</div><div class="text-xs text-slate-500">Relationship history, prior facilities</div></div>
+                  <span class="pill pill-green">✓ Auto</span>
+                </div>
+                <div class="border border-slate-200 rounded-lg p-3 flex items-center justify-between" style="background:#F0FDF4">
+                  <div><div class="font-semibold text-sm">SAP ERP (buyer-side)</div><div class="text-xs text-slate-500">Audited financials FY24, mgmt accounts</div></div>
+                  <span class="pill pill-green">✓ Auto</span>
+                </div>
+                <div class="border border-slate-200 rounded-lg p-3 flex items-center justify-between" style="background:#F0FDF4">
+                  <div><div class="font-semibold text-sm">Dun &amp; Bradstreet</div><div class="text-xs text-slate-500">Credit score, payment history</div></div>
+                  <span class="pill pill-green">✓ Auto</span>
+                </div>
+                <div class="border border-slate-200 rounded-lg p-3 flex items-center justify-between" style="background:#F0FDF4">
+                  <div><div class="font-semibold text-sm">Sanctions screening</div><div class="text-xs text-slate-500">OFAC, EU, UN, HMT</div></div>
+                  <span class="pill pill-green">✓ Auto</span>
+                </div>
+              </div>
+              <div class="mt-4 border-2 border-dashed border-slate-300 rounded-lg p-4 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50" onclick="onUpload(this)">
+                <div class="upload-state">
+                  <div class="text-2xl mb-1">⬆</div>
+                  <div class="text-sm font-semibold navy-text">Upload documents manually</div>
+                  <div class="text-xs text-slate-500">PDF, XLSX, DOCX up to 25MB · for counterparties without connected systems</div>
+                </div>
+                <div class="upload-done hidden">
+                  <div class="text-2xl mb-1 text-emerald-600">✓</div>
+                  <div class="text-sm font-semibold text-emerald-700">3 documents uploaded</div>
+                  <div class="text-xs text-slate-500">FY23 management accounts · Trade references · Insurance broker letter</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card p-6">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="font-bold navy-text">Buyer Financials - Sunrise Trucking Ltd</h2>
+                <span class="pill pill-green">✓ Pulled from SAP · 2 hrs ago</span>
+              </div>
+              <div class="grid grid-cols-4 gap-3 mb-5">
+                <div class="stat-mini"><div class="lbl">Annual Revenue</div><div class="val">$14.2M</div></div>
+                <div class="stat-mini"><div class="lbl">EBITDA Margin</div><div class="val">11.4%</div></div>
+                <div class="stat-mini"><div class="lbl">Inventory Turnover</div><div class="val">6.8x</div></div>
+                <div class="stat-mini"><div class="lbl">Days on Floor</div><div class="val">54</div></div>
+              </div>
+              <canvas id="dd-sales" height="120"></canvas>
+            </div>
+            <div class="card p-6">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="font-bold navy-text">Risk Parameters</h2>
+                  <div id="risk-status" class="text-xs text-slate-500 mt-0.5"><span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>Up to date · last run today 09:42</div>
+                </div>
+                <button class="btn btn-secondary" id="btn-rerun" onclick="rerunAnalysis()"><span style="font-size:14px">↻</span> Re-run analysis</button>
+              </div>
+              <div class="grid grid-cols-2 gap-6">
+                <div><div class="flex items-baseline justify-between mb-1"><span class="text-sm font-semibold navy-text">Advance Rate</span><span class="text-2xl font-bold navy-text">70%</span></div><div class="progress mb-2"><div style="width:70%"></div></div><div class="text-xs text-slate-500">Asset class benchmark 60-75%. Lent against $607,500 invoice value.</div></div>
+                <div><div class="flex items-baseline justify-between mb-1"><span class="text-sm font-semibold navy-text">Failure Rate (5-yr historical)</span><span class="text-2xl font-bold text-emerald-600">2.1%</span></div><div class="progress mb-2"><div style="width:21%;background:var(--green)"></div></div><div class="text-xs text-slate-500">Segment avg 3.4%. Sunrise has zero defaults across 8 prior facilities.</div></div>
+                <div><div class="flex items-baseline justify-between mb-1"><span class="text-sm font-semibold navy-text">Concentration vs. limit</span><span class="text-sm font-bold">$1.6M / $5.0M</span></div><div class="progress mb-2"><div style="width:32%;background:var(--green)"></div></div><div class="text-xs text-slate-500">Headroom $3.4M.</div></div>
+                <div><div class="flex items-baseline justify-between mb-1"><span class="text-sm font-semibold navy-text">Insurance coverage ratio</span><span class="text-sm font-bold">110%</span></div><div class="progress mb-2"><div style="width:90%;background:var(--green)"></div></div><div class="text-xs text-slate-500">Cargo + credit cover above advance.</div></div>
+              </div>
+            </div>
+            <div class="card p-6">
+              <div class="flex items-center justify-between mb-2">
+                <h2 class="font-bold navy-text">Document Checklist</h2>
+                <button class="btn btn-secondary text-xs" style="padding:5px 10px">+ Request from counterparty</button>
+              </div>
+              <p class="text-xs text-slate-500 mb-3">Sources: <strong>JPM auto-pulls</strong> bureau and sanctions data. <strong>Buyer (Sunrise)</strong> uploads its own documents via a secure one-time link emailed to its finance contact. <strong>Seller (Volvo)</strong> and <strong>insurance broker (Lloyd's)</strong> upload via their own one-time links sent by JPM Ops.</p>
+              <div class="doc-row"><div class="doc-icon">📄</div><div class="flex-1"><div class="font-semibold text-sm">Audited financials FY24</div><div class="text-xs text-slate-500">Uploaded by <strong>Sunrise (buyer)</strong> via secure portal · 41 KB · 22 May</div></div><span class="pill pill-green">✓ Verified</span><div class="row-actions"><button class="btn-mini">View</button><button class="btn-mini">Replace</button></div></div>
+              <div class="doc-row"><div class="doc-icon">📄</div><div class="flex-1"><div class="font-semibold text-sm">D&amp;B credit report</div><div class="text-xs text-slate-500">Auto-pulled by <strong>JPM</strong> from D&amp;B subscription</div></div><span class="pill pill-green">✓ Score 78/100</span><div class="row-actions"><button class="btn-mini">View</button><button class="btn-mini">Refresh</button></div></div>
+              <div class="doc-row"><div class="doc-icon">📄</div><div class="flex-1"><div class="font-semibold text-sm">Pro-forma invoice (Volvo)</div><div class="text-xs text-slate-500">Uploaded by <strong>Volvo (seller)</strong> via one-time portal link · 1.2 MB · 24 May</div></div><span class="pill pill-green">✓ Verified</span><div class="row-actions"><button class="btn-mini">View</button><button class="btn-mini">Replace</button></div></div>
+              <div class="doc-row"><div class="doc-icon">📄</div><div class="flex-1"><div class="font-semibold text-sm">Cargo insurance cert</div><div class="text-xs text-slate-500">Uploaded by <strong>Lloyd's broker</strong> via one-time portal link · Lloyd's of London · valid to Mar 2027</div></div><span class="pill pill-green">✓ Verified</span><div class="row-actions"><button class="btn-mini">View</button><button class="btn-mini">Replace</button></div></div>
+              <div class="doc-row"><div class="doc-icon">📄</div><div class="flex-1"><div class="font-semibold text-sm">Sanctions screen</div><div class="text-xs text-slate-500">Auto-run by <strong>JPM Compliance</strong> · OFAC / EU / UN / HMT on Sunrise &amp; Volvo</div></div><span class="pill pill-green">✓ Clear</span><div class="row-actions"><button class="btn-mini">View</button><button class="btn-mini">Rerun</button></div></div>
+              <div class="doc-row" style="border-style:dashed;background:#FFFBEB"><div class="doc-icon" style="background:#FEF3C7;color:#92400E">⏳</div><div class="flex-1"><div class="font-semibold text-sm">Beneficial ownership disclosure</div><div class="text-xs text-slate-500">Awaiting from <strong>Sunrise (buyer)</strong> · request sent 26 May, no response yet</div></div><span class="pill pill-amber">Awaiting</span><div class="row-actions"><button class="btn-mini primary" onclick="markRequested(this)">↗ Resend request</button><button class="btn-mini" onclick="markUploaded(this)">Upload</button></div></div>
+            </div>
+          </div>
+          <div>
+            <div class="card p-5 mb-4">
+              <h3 class="font-bold navy-text text-sm mb-3">DD Recommendation</h3>
+              <div class="text-center py-3"><div class="text-4xl font-bold text-emerald-600 mb-1">APPROVE</div><div class="text-sm text-slate-500">Risk score 82 / 100</div></div>
+              <div class="space-y-1.5 text-xs text-slate-600 mt-3">
+                <div>✓ All KYC current</div>
+                <div>✓ Counterparty within limit</div>
+                <div>✓ Asset liquid (54-day turn)</div>
+                <div>✓ Insurance gap closed</div>
+                <div>⚠ Cross-border FX exposure (ILS/USD)</div>
+              </div>
+            </div>
+            <button class="btn btn-primary w-full justify-center mb-2" onclick="advanceTo('decision', 2)">Send to Credit Decision →</button>
+            <button class="btn btn-secondary w-full justify-center">Request more info</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CREDIT DECISION ============ -->
+      <section class="screen" id="decision">
+        <div class="card p-6 mb-6">
+          <div class="flex items-center mb-1">
+            <div class="stage-step done"><div class="dot">✓</div><div class="ml-1 text-xs font-semibold text-slate-700">Origination</div></div>
+            <div class="stage-line done"></div>
+            <div class="stage-step done"><div class="dot">✓</div><div class="ml-1 text-xs font-semibold text-slate-700">DD</div></div>
+            <div class="stage-line done"></div>
+            <div class="stage-step current"><div class="dot">3</div><div class="ml-1 text-xs font-semibold navy-text">Credit Decision</div></div>
+            <div class="stage-line"></div>
+            <div class="stage-step"><div class="dot">4</div><div class="ml-1 text-xs font-semibold text-slate-500">Drawdown</div></div>
+            <div class="stage-line"></div>
+            <div class="stage-step"><div class="dot">5</div><div class="ml-1 text-xs font-semibold text-slate-500">Monitoring</div></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-6">
+          <div class="col-span-2 card p-6">
+            <h2 class="font-bold navy-text mb-1">Credit Decision - TF-2026-0412</h2>
+            <p class="text-sm text-slate-500 mb-5">Recommended by Credit Analyst (T. Wong) · Awaiting Underwriter sign-off</p>
+            <div class="section-title">Proposed Structure</div>
+            <div class="grid grid-cols-2 gap-3 mb-6">
+              <div class="stat-mini"><div class="lbl">Facility amount</div><div class="val">$425,000</div></div>
+              <div class="stat-mini"><div class="lbl">Tenor</div><div class="val">9 months</div></div>
+              <div class="stat-mini"><div class="lbl">Advance rate</div><div class="val">70%</div></div>
+              <div class="stat-mini"><div class="lbl">Pricing</div><div class="val">SOFR + 285 bps</div></div>
+              <div class="stat-mini"><div class="lbl">Arrangement fee</div><div class="val">0.75% upfront</div></div>
+              <div class="stat-mini"><div class="lbl">Repayment</div><div class="val">Bullet/unit, max 9 mo</div></div>
+            </div>
+            <div class="section-title">Covenants</div>
+            <ul class="text-sm text-slate-700 mb-6 space-y-1">
+              <li>• Maximum days-on-floor per unit: <strong>120 days</strong></li>
+              <li>• Minimum DSCR: <strong>1.25x</strong>, tested quarterly</li>
+              <li>• Notify within 5 BD of any single contract &gt; $500k from same end-buyer</li>
+              <li>• Maintain cargo + credit insurance &gt;= 105% of outstanding advance</li>
+            </ul>
+            <div class="section-title">Approval Workflow</div>
+            <p class="text-xs text-slate-500 mb-2">Three different acts of agreement, each with a distinct authority:</p>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between p-3 rounded-lg" style="background:#F0FDF4;">
+                <div><strong>T. Wong</strong> - Credit Analyst<div class="text-xs text-slate-500"><strong>Recommends</strong> - risk analysis supports proceeding</div></div>
+                <span class="pill pill-green">✓ Recommended · 09:42</span>
+              </div>
+              <div class="flex items-center justify-between p-3 rounded-lg" style="background:#F0FDF4;">
+                <div><strong>S. Chen</strong> - Relationship Manager<div class="text-xs text-slate-500"><strong>Endorses</strong> - RM puts the client relationship behind the deal (commercial sign-off)</div></div>
+                <span class="pill pill-green">✓ Endorsed · 10:18</span>
+              </div>
+              <div class="flex items-center justify-between p-3 rounded-lg" style="background:#FFFBEB;">
+                <div><strong>P. Müller</strong> - Underwriter (Global Trade)<div class="text-xs text-slate-500"><strong>Approves</strong> - final credit authority; issues binding term sheet</div></div>
+                <span class="pill pill-amber">⏳ Pending</span>
+              </div>
+              <div class="flex items-center justify-between p-3 rounded-lg" style="background:#F8FAFC;">
+                <div><strong>Credit Committee</strong> - Not required (under $1M)<div class="text-xs text-slate-500">Required for deals above $1M or with elevated risk flags</div></div>
+                <span class="pill pill-gray">N/A</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card p-5 mb-4">
+              <h3 class="font-bold navy-text text-sm mb-3">At a glance</h3>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span class="text-slate-500">Asset value</span><span class="font-semibold">$607,500</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Advance</span><span class="font-semibold">$425,000</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Buyer equity</span><span class="font-semibold">$182,500</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Yield (est.)</span><span class="font-semibold text-emerald-600">$15.6k</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Risk-adj. RoE</span><span class="font-semibold">18.2%</span></div>
+              </div>
+            </div>
+            <button class="btn btn-success w-full justify-center mb-2" onclick="advanceTo('drawdown', 3)">✓ Approve &amp; Issue Term Sheet</button>
+            <button class="btn btn-secondary w-full justify-center mb-2">Refer</button>
+            <button class="btn btn-danger w-full justify-center">Decline</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ DRAWDOWN ============ -->
+      <section class="screen" id="drawdown">
+        <div class="card p-6 mb-6">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="font-bold navy-text">Drawdown Schedule - TF-2026-0412</h2>
+              <p class="text-sm text-slate-500">Funds released against shipping &amp; delivery milestones. Each tranche unlocks when documents verify.</p>
+            </div>
+            <span class="pill pill-blue">2 of 3 tranches released</span>
+          </div>
+          <div class="rounded-lg p-3 mb-4 text-xs flex items-start gap-3" style="background:#EFF6FF;border:1px solid #BFDBFE;">
+            <span class="font-semibold" style="color:var(--accent)">ⓘ</span>
+            <div class="text-slate-700">
+              <strong>Tranche structure and release rules come from the approved Term Sheet</strong> (Credit Decision - P. Müller, Underwriter, 28 May 09:18). The platform enforces release automatically when each tranche's required documents are verified; JPM Ops can override only with a documented exception. <button class="underline ml-1" style="color:var(--accent)">View Term Sheet</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>Tranche</th><th>Trigger</th><th>Amount</th><th>Documents</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><strong>T1 - Order placed</strong></td><td>Pro-forma invoice + LC opened</td><td class="font-semibold">$170,000</td><td class="text-xs">Pro-forma ✓ · LC ✓</td><td><span class="pill pill-green">✓ Released 18 May</span></td></tr>
+              <tr><td><strong>T2 - Shipped</strong></td><td>Bill of Lading + Cargo insurance</td><td class="font-semibold">$170,000</td><td class="text-xs">BoL ✓ · Cargo cert ✓</td><td><span class="pill pill-green">✓ Released 23 May</span></td></tr>
+              <tr style="background:#FFFBEB"><td><strong>T3 - Delivered</strong></td><td>Customs clearance + GRN</td><td class="font-semibold">$85,000</td><td class="text-xs">Customs ⏳ · GRN ⏳</td><td><span class="pill pill-amber">Awaiting docs</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="grid grid-cols-2 gap-6">
+          <div class="card p-6">
+            <div class="flex items-center justify-between mb-1">
+              <h3 class="font-bold navy-text">Document Vault</h3>
+              <button class="btn btn-secondary text-xs" style="padding:5px 10px">+ Request from counterparty</button>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">Each document arrives via a one-time secure portal link sent to the relevant party, or via an integration with a carrier / customs / insurance system. JPM Ops never logs into anyone else's system.</p>
+            <div class="doc-row"><div class="doc-icon">📑</div><div class="flex-1"><div class="font-semibold text-sm">Commercial invoice - Volvo</div><div class="text-xs text-slate-500">Uploaded by <strong>Volvo (seller)</strong> via portal link · 320 KB · 17 May</div></div><span class="pill pill-green">Verified</span><div class="row-actions"><button class="btn-mini">View</button></div></div>
+            <div class="doc-row"><div class="doc-icon">📑</div><div class="flex-1"><div class="font-semibold text-sm">Bill of Lading (Maersk)</div><div class="text-xs text-slate-500">Auto-pulled from <strong>Maersk carrier API</strong> · 410 KB · 22 May</div></div><span class="pill pill-green">Verified</span><div class="row-actions"><button class="btn-mini">View</button></div></div>
+            <div class="doc-row"><div class="doc-icon">📑</div><div class="flex-1"><div class="font-semibold text-sm">Cargo insurance cert</div><div class="text-xs text-slate-500">Uploaded by <strong>Lloyd's broker</strong> via portal link · valid to Mar 2027</div></div><span class="pill pill-green">Verified</span><div class="row-actions"><button class="btn-mini">View</button></div></div>
+            <div class="doc-row" style="border-style:dashed;background:#FFFBEB"><div class="doc-icon" style="background:#FEF3C7;color:#92400E;">⏳</div><div class="flex-1"><div class="font-semibold text-sm">Customs clearance - Ashdod port</div><div class="text-xs text-slate-500">Awaiting from <strong>Sunrise's customs broker</strong> · request sent · expected 1 Jun</div></div><span class="pill pill-amber">Pending</span><div class="row-actions"><button class="btn-mini primary" onclick="markRequested(this)">↗ Resend</button><button class="btn-mini" onclick="markUploaded(this)">Upload</button></div></div>
+            <div class="doc-row" style="border-style:dashed;background:#FFFBEB"><div class="doc-icon" style="background:#FEF3C7;color:#92400E;">⏳</div><div class="flex-1"><div class="font-semibold text-sm">Goods received note</div><div class="text-xs text-slate-500">Awaiting sign-off from <strong>Sunrise warehouse</strong> on delivery</div></div><span class="pill pill-amber">Pending</span><div class="row-actions"><button class="btn-mini primary" onclick="markRequested(this)">↗ Send link</button><button class="btn-mini" onclick="markUploaded(this)">Upload</button></div></div>
+          </div>
+          <div class="card p-6">
+            <h3 class="font-bold navy-text mb-3">Funding Ledger</h3>
+            <div class="space-y-3">
+              <div class="flex items-center justify-between p-3 rounded-lg" style="background:#F0FDF4;"><div><div class="font-semibold text-sm">Outbound · $170,000</div><div class="text-xs text-slate-500">SWIFT MT103 → Volvo SE · 18 May 14:21</div></div><span class="pill pill-green">Settled</span></div>
+              <div class="flex items-center justify-between p-3 rounded-lg" style="background:#F0FDF4;"><div><div class="font-semibold text-sm">Outbound · $170,000</div><div class="text-xs text-slate-500">SWIFT MT103 → Volvo SE · 23 May 09:08</div></div><span class="pill pill-green">Settled</span></div>
+              <div class="flex items-center justify-between p-3 rounded-lg" style="background:#F8FAFC;"><div><div class="font-semibold text-sm">Pending · $85,000</div><div class="text-xs text-slate-500">Locked pending T3 docs</div></div><span class="pill pill-gray">Held</span></div>
+              <hr class="my-3">
+              <div class="flex items-center justify-between"><div><div class="font-semibold text-sm">Outstanding advance</div><div class="text-xs text-slate-500">5 trucks · 9 mo facility</div></div><div class="text-xl font-bold navy-text">$340,000</div></div>
+            </div>
+            <button class="btn btn-primary w-full justify-center mt-5" onclick="advanceTo('monitoring', 4)">Open Monitoring →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ MONITORING ============ -->
+      <section class="screen" id="monitoring">
+        <div class="grid grid-cols-4 gap-4 mb-6">
+          <div class="card kpi"><div class="label">Outstanding</div><div class="value">$340k</div><div class="delta text-slate-500">of $425k authorized</div></div>
+          <div class="card kpi"><div class="label">Trucks Sold</div><div class="value">2 / 5</div><div class="delta" style="color:var(--green)">▲ Ahead of plan</div></div>
+          <div class="card kpi"><div class="label">Days on Floor</div><div class="value">31</div><div class="delta text-slate-500">Covenant ≤120</div></div>
+          <div class="card kpi"><div class="label">DSCR (latest)</div><div class="value">1.42</div><div class="delta" style="color:var(--green)">Above 1.25 ✓</div></div>
+        </div>
+        <div class="grid grid-cols-3 gap-6">
+          <div class="col-span-2 space-y-6">
+            <div class="card p-6">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold navy-text">Sell-Through - 5 Financed Trucks</h3>
+                <span class="pill pill-green">On Plan</span>
+              </div>
+              <table>
+                <thead><tr><th>Unit #</th><th>VIN</th><th>End-buyer</th><th>Sale price</th><th>Days on floor</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td class="font-mono text-xs">YV2RT40A8R...</td><td>Egged Holdings</td><td>$92,500</td><td>18</td><td><span class="pill pill-green">Sold · Repaid</span></td></tr>
+                  <tr><td>2</td><td class="font-mono text-xs">YV2RT40A8R...</td><td>Tnuva Logistics</td><td>$94,000</td><td>26</td><td><span class="pill pill-green">Sold · Repaid</span></td></tr>
+                  <tr><td>3</td><td class="font-mono text-xs">YV2RT40A8R...</td><td>-</td><td>-</td><td>31</td><td><span class="pill pill-blue">In stock</span></td></tr>
+                  <tr><td>4</td><td class="font-mono text-xs">YV2RT40A8R...</td><td>-</td><td>-</td><td>31</td><td><span class="pill pill-blue">In stock</span></td></tr>
+                  <tr><td>5</td><td class="font-mono text-xs">YV2RT40A8R...</td><td>Strauss Group</td><td>$91,000</td><td>9</td><td><span class="pill pill-amber">In negotiation</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card p-6"><h3 class="font-bold navy-text mb-3">Outstanding vs. Plan</h3><canvas id="mon-curve" height="160"></canvas></div>
+          </div>
+          <div class="space-y-4">
+            <div class="card p-5">
+              <h3 class="font-bold navy-text text-sm mb-3">Active Alerts</h3>
+              <div class="space-y-2 text-sm">
+                <div class="p-3 rounded-lg" style="background:#FFFBEB;"><div class="flex items-center gap-2 mb-1"><span class="pill pill-amber">Soon</span><strong>Cargo insurance</strong></div><div class="text-xs text-slate-600">Renewal due in 76 days. Auto-reminder set.</div></div>
+                <div class="p-3 rounded-lg" style="background:#F0FDF4;"><div class="flex items-center gap-2 mb-1"><span class="pill pill-green">Info</span><strong>Early repayment</strong></div><div class="text-xs text-slate-600">$170k principal recovered ahead of schedule.</div></div>
+              </div>
+            </div>
+            <div class="card p-5">
+              <h3 class="font-bold navy-text text-sm mb-3">Counterparty Pulse</h3>
+              <div class="text-sm space-y-2">
+                <div class="flex justify-between"><span class="text-slate-500">Bureau score</span><span class="font-semibold text-emerald-600">79 ▲ +1</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">News mentions (30d)</span><span class="font-semibold">3 neutral</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Late payments (any bank)</span><span class="font-semibold">0</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Bank facility utilization</span><span class="font-semibold">62%</span></div>
+              </div>
+            </div>
+            <button class="btn btn-primary w-full justify-center" onclick="go('reporting')">Open Portfolio Reporting →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ REPORTING ============ -->
+      <section class="screen" id="reporting">
+        <div class="grid grid-cols-4 gap-4 mb-6">
+          <div class="card kpi"><div class="label">Book Size</div><div class="value">$842M</div><div class="delta" style="color:var(--green)">▲ 4.3% MoM</div></div>
+          <div class="card kpi"><div class="label">Net Yield</div><div class="value">3.2%</div><div class="delta" style="color:var(--green)">▲ 18 bps</div></div>
+          <div class="card kpi"><div class="label">Realized Loss</div><div class="value">$1.4M</div><div class="delta text-slate-500">0.17% of book</div></div>
+          <div class="card kpi"><div class="label">Avg. Tenor</div><div class="value">7.4 mo</div><div class="delta text-slate-500">Range 3-18</div></div>
+        </div>
+        <div class="grid grid-cols-2 gap-6 mb-6">
+          <div class="card p-6"><h3 class="font-bold navy-text mb-3">Exposure by Industry</h3><canvas id="rep-industry" height="220"></canvas></div>
+          <div class="card p-6"><h3 class="font-bold navy-text mb-3">Exposure by Region</h3><canvas id="rep-region" height="220"></canvas></div>
+        </div>
+        <div class="grid grid-cols-3 gap-6 mb-6">
+          <div class="col-span-2 card p-6"><h3 class="font-bold navy-text mb-3">Advance Rate vs. Realized Failure Rate (segment heatmap)</h3><canvas id="rep-heat" height="220"></canvas></div>
+          <div class="card p-6">
+            <h3 class="font-bold navy-text mb-3">Top Concentrations</h3>
+            <div class="text-sm space-y-3">
+              <div><div class="flex justify-between mb-1"><span>Auto / Commercial Vehicles</span><strong>$214M</strong></div><div class="progress"><div style="width:62%"></div></div></div>
+              <div><div class="flex justify-between mb-1"><span>Mining Equipment</span><strong>$152M</strong></div><div class="progress"><div style="width:44%"></div></div></div>
+              <div><div class="flex justify-between mb-1"><span>Marine / Containers</span><strong>$118M</strong></div><div class="progress"><div style="width:34%"></div></div></div>
+              <div><div class="flex justify-between mb-1"><span>Construction</span><strong>$96M</strong></div><div class="progress"><div style="width:28%"></div></div></div>
+              <div><div class="flex justify-between mb-1"><span>Agriculture</span><strong>$71M</strong></div><div class="progress"><div style="width:21%"></div></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold navy-text">Scheduled Reports</h3>
+            <button class="btn btn-secondary">+ Schedule new</button>
+          </div>
+          <table>
+            <thead><tr><th>Report</th><th>Recipient</th><th>Cadence</th><th>Last sent</th><th>Format</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Global Trade Inventory - Exec Summary</strong></td><td>P. Müller, Head of Global Trade</td><td>Weekly · Mon 07:00 GMT</td><td>26 May 2026</td><td>PDF + XLSX</td></tr>
+              <tr><td><strong>Covenant Breach Register</strong></td><td>Risk Committee</td><td>Daily · 06:00 local</td><td>28 May 2026</td><td>PDF</td></tr>
+              <tr><td><strong>EMEA Concentration Report</strong></td><td>EMEA Portfolio Manager</td><td>Monthly · 1st BD</td><td>1 May 2026</td><td>XLSX</td></tr>
+              <tr><td><strong>Insurance Coverage Audit</strong></td><td>Operations</td><td>Monthly · 5th BD</td><td>5 May 2026</td><td>XLSX</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script>
+// ----- State / Titles -----
+const TITLES = {
+  dashboard:["Workspace / Dashboard","Dashboard"],
+  origination:["New Deal · Sunrise Trucking / Origination","Origination - TF-2026-0412"],
+  dd:["New Deal · Sunrise Trucking / Due Diligence","Due Diligence - TF-2026-0412"],
+  decision:["New Deal · Sunrise Trucking / Credit Decision","Credit Decision - TF-2026-0412"],
+  drawdown:["New Deal · Sunrise Trucking / Drawdown","Drawdown - TF-2026-0412"],
+  monitoring:["New Deal · Sunrise Trucking / Monitoring","Monitoring - TF-2026-0412"],
+  reporting:["Workspace / Portfolio Reporting","Portfolio Reporting"],
+};
+let dealStarted = false;
+let unlockedStages = 0; // 0=origination unlocked when started; 1=DD; 2=decision; 3=drawdown; 4=monitoring
+const STAGE_ORDER = ['origination','dd','decision','drawdown','monitoring'];
+
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const el = document.getElementById(id);
+  if(el) el.classList.add('active');
+  const navEl = document.querySelector('.nav-item[data-screen="'+id+'"]');
+  if(navEl) navEl.classList.add('active');
+  const [crumb,title] = TITLES[id];
+  document.getElementById('breadcrumb').textContent = crumb;
+  document.getElementById('page-title').textContent = title;
+  // mark done stages in sidebar
+  STAGE_ORDER.forEach((s,i)=>{
+    const n = document.querySelector('.nav-item[data-screen="'+s+'"]');
+    if(!n) return;
+    n.classList.remove('done');
+    if(dealStarted && i < unlockedStages && id !== s) n.classList.add('done');
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+  renderCharts();
+}
+
+function startNewDeal(){
+  dealStarted = true;
+  unlockedStages = 1; // origination unlocked
+  document.getElementById('deal-label').textContent = 'New Deal · Sunrise Trucking';
+  document.querySelectorAll('.nav-item[data-deal]').forEach((n,i)=>{
+    if(i === 0) n.classList.remove('locked');
+  });
+  // Add the new deal to top of dashboard table for context (kept for when user goes back)
+  const tbody = document.getElementById('deals-table');
+  if(!document.getElementById('row-new')){
+    const tr = document.createElement('tr');
+    tr.id = 'row-new';
+    tr.style.background = '#FFFBEB';
+    tr.innerHTML = '<td class="font-mono text-xs">TF-2026-0412</td>'+
+                   '<td><div class="font-semibold">Sunrise Trucking Ltd</div><div class="text-xs text-slate-500">Tel Aviv, IL</div></td>'+
+                   '<td>10x Volvo FH16 (5 financed)</td>'+
+                   '<td class="font-semibold">$425,000</td>'+
+                   '<td><span class="pill pill-amber">Origination</span></td>'+
+                   '<td>S. Chen</td>'+
+                   '<td><span class="pill pill-blue">In Progress</span></td>';
+    tbody.insertBefore(tr, tbody.firstChild);
+  }
+  go('origination');
+}
+
+function advanceTo(id, requiredStageIdx){
+  unlockedStages = Math.max(unlockedStages, requiredStageIdx + 1);
+  document.querySelectorAll('.nav-item[data-deal]').forEach((n,i)=>{
+    if(i <= unlockedStages) n.classList.remove('locked');
+  });
+  // Update the dashboard row pill to reflect current stage
+  const stagePills = ['Origination','DD','Decision','Drawdown','Monitoring'];
+  const row = document.getElementById('row-new');
+  if(row){
+    const stageIdx = STAGE_ORDER.indexOf(id);
+    if(stageIdx >= 0){
+      row.querySelector('td:nth-child(5) .pill').textContent = stagePills[stageIdx];
+    }
+  }
+  go(id);
+}
+
+// ----- Origination click-to-fill -----
+let origFilled = 0;
+const minOrigFields = 6;
+function fillField(el){
+  if(el.classList.contains('filled')) return;
+  const val = el.dataset.fill;
+  const input = el.querySelector('input,select');
+  if(input){ input.value = val; input.removeAttribute('readonly'); }
+  el.classList.add('filled','flash');
+  setTimeout(()=>el.classList.remove('flash'), 700);
+  origFilled++;
+  // Light up the counterparty snapshot when buyer entity is filled (or any 2 fields)
+  if(origFilled >= 2){
+    document.getElementById('cp-snapshot').style.opacity = '1';
+    document.getElementById('cp-title').textContent = 'Counterparty - Sunrise Trucking Ltd';
+    document.getElementById('cp-subtitle').style.display = 'none';
+    document.getElementById('cp-hint').style.display = 'block';
+    document.getElementById('cp-snapshot').innerHTML =
+      '<div class="flex justify-between"><span class="text-slate-500">Internal rating</span><span class="font-semibold">BBB+</span></div>'+
+      '<div class="flex justify-between"><span class="text-slate-500">Existing exposure</span><span class="font-semibold">$1.2M</span></div>'+
+      '<div class="flex justify-between"><span class="text-slate-500">Single-name limit</span><span class="font-semibold">$5.0M</span></div>'+
+      '<div class="flex justify-between"><span class="text-slate-500">Days past due</span><span class="font-semibold text-emerald-600">0</span></div>'+
+      '<div class="flex justify-between"><span class="text-slate-500">KYC refresh</span><span class="font-semibold">Mar 2026 ✓</span></div>';
+  }
+  if(origFilled >= minOrigFields){
+    document.getElementById('btn-submit-dd').disabled = false;
+  }
+}
+function fillSection(id){
+  document.querySelectorAll('#'+id+' .field-fill').forEach(fillField);
+}
+// Click any field in a section -> fill all fields in that section
+document.querySelectorAll('.field-fill').forEach(el=>{
+  el.addEventListener('click', e=>{
+    e.stopPropagation();
+    if(el.classList.contains('filled')) return;
+    // Find this field's section (orig-buyer, orig-seller, or orig-terms)
+    const section = el.closest('#orig-buyer, #orig-seller, #orig-terms');
+    if(section){
+      section.querySelectorAll('.field-fill').forEach(fillField);
+    } else {
+      fillField(el);
+    }
+  });
+});
+
+// ----- Sidebar nav -----
+document.querySelectorAll('.nav-item').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    if(el.classList.contains('locked')) return;
+    go(el.dataset.screen);
+  });
+});
+
+function resetDemo(){ location.reload(); }
+
+// ----- Charts -----
+const drawn = {};
+function bar(id,labels,data,color){
+  if(drawn[id])drawn[id].destroy();
+  const el = document.getElementById(id); if(!el) return;
+  drawn[id]=new Chart(el,{type:'bar',data:{labels,datasets:[{data,backgroundColor:color,borderRadius:6}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{font:{size:10}}},x:{ticks:{font:{size:11}}}}}});
+}
+function line(id,labels,d1,d2){
+  if(drawn[id])drawn[id].destroy();
+  const el = document.getElementById(id); if(!el) return;
+  drawn[id]=new Chart(el,{type:'line',data:{labels,datasets:[
+    {label:'Plan',data:d1,borderColor:'#94A3B8',backgroundColor:'transparent',borderDash:[6,4],tension:.3,pointRadius:0},
+    {label:'Actual',data:d2,borderColor:'#1A73E8',backgroundColor:'rgba(26,115,232,.1)',tension:.3,fill:true,pointRadius:3}
+  ]},options:{plugins:{legend:{position:'bottom',labels:{boxWidth:10}}},scales:{y:{beginAtZero:true,ticks:{font:{size:10},callback:v=>'$'+v+'k'}}}}});
+}
+function donut(id,labels,data,colors){
+  if(drawn[id])drawn[id].destroy();
+  const el = document.getElementById(id); if(!el) return;
+  drawn[id]=new Chart(el,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:0}]},options:{cutout:'62%',plugins:{legend:{position:'right',labels:{boxWidth:10,font:{size:11}}}}}});
+}
+function scatter(id){
+  if(drawn[id])drawn[id].destroy();
+  const el = document.getElementById(id); if(!el) return;
+  const seg=['Auto','Mining','Marine','Construction','Agri','Tech HW'];
+  const pts=[{x:70,y:1.8,r:18},{x:62,y:3.1,r:14},{x:58,y:2.4,r:12},{x:65,y:2.9,r:10},{x:60,y:4.1,r:9},{x:72,y:1.2,r:7}];
+  drawn[id]=new Chart(el,{type:'bubble',data:{datasets:pts.map((p,i)=>({label:seg[i],data:[p],backgroundColor:['#1A73E8','#0EA5E9','#10B981','#F59E0B','#EF4444','#8B5CF6'][i]+'cc'}))},options:{plugins:{legend:{position:'bottom',labels:{boxWidth:8,font:{size:11}}}},scales:{x:{title:{display:true,text:'Advance rate %'},min:50,max:80},y:{title:{display:true,text:'Realized failure rate %'},min:0,max:5}}}});
+}
+
+
+function markRequested(btn){
+  const row = btn.closest('.doc-row');
+  const pill = row.querySelector('.pill');
+  pill.className = 'pill pill-blue';
+  pill.textContent = '↗ Resent · just now';
+  btn.disabled = true; btn.textContent = '✓ Sent';
+}
+function markUploaded(btn){
+  const row = btn.closest('.doc-row');
+  row.style.background = '#fff';
+  row.style.borderStyle = 'solid';
+  const icon = row.querySelector('.doc-icon');
+  icon.style.background = '#EFF6FF'; icon.style.color = 'var(--accent)';
+  icon.textContent = '📑';
+  const pill = row.querySelector('.pill');
+  pill.className = 'pill pill-green';
+  pill.textContent = '✓ Verified';
+  const actions = row.querySelector('.row-actions');
+  actions.innerHTML = '<button class="btn-mini">View</button><button class="btn-mini">Replace</button>';
+}
+
+function rerunAnalysis(){
+  const status = document.getElementById('risk-status');
+  const btn = document.getElementById('btn-rerun');
+  status.innerHTML = '<span class="inline-block w-2 h-2 rounded-full bg-blue-500 mr-1 animate-pulse"></span>Recomputing risk parameters...';
+  btn.disabled = true;
+  setTimeout(()=>{
+    status.innerHTML = '<span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>Up to date · just now';
+    btn.disabled = false;
+    btn.style.background = '';
+    btn.style.borderColor = '';
+    btn.style.color = '';
+  }, 1100);
+}
+function onUpload(el){
+  el.querySelector('.upload-state').classList.toggle('hidden');
+  el.querySelector('.upload-done').classList.toggle('hidden');
+  // mark risk analysis as stale
+  const status = document.getElementById('risk-status');
+  const btn = document.getElementById('btn-rerun');
+  if(status){
+    status.innerHTML = '<span class="inline-block w-2 h-2 rounded-full bg-amber-500 mr-1"></span><strong>New evidence uploaded</strong> - re-run analysis to refresh.';
+  }
+  if(btn){
+    btn.style.background = '#1A73E8';
+    btn.style.color = '#fff';
+    btn.style.borderColor = '#1A73E8';
+  }
+}
+
+function renderCharts(){
+  setTimeout(()=>{
+    if(document.getElementById('dashboard').classList.contains('active'))
+      donut('dash-region',['Americas','EMEA','APAC'],[312,298,232],['#1A73E8','#0A2540','#10B981']);
+    if(document.getElementById('dd').classList.contains('active'))
+      bar('dd-sales',['Q1 24','Q2 24','Q3 24','Q4 24','Q1 25','Q2 25','Q3 25','Q4 25'],[2.8,3.1,3.4,3.6,3.2,3.5,3.8,3.7],'#1A73E8');
+    if(document.getElementById('monitoring').classList.contains('active'))
+      line('mon-curve',['M0','M1','M2','M3','M4','M5','M6','M7','M8','M9'],[425,425,425,340,255,170,85,0,0,0],[425,425,340,255,170,null,null,null,null,null]);
+    if(document.getElementById('reporting').classList.contains('active')){
+      donut('rep-industry',['Auto','Mining','Marine','Constr.','Agri','Other'],[214,152,118,96,71,191],['#1A73E8','#0EA5E9','#10B981','#F59E0B','#EF4444','#94A3B8']);
+      donut('rep-region',['Americas','EMEA','APAC'],[312,298,232],['#1A73E8','#0A2540','#10B981']);
+      scatter('rep-heat');
+    }
+  }, 50);
+}
+renderCharts();
+</script>
+</body>
+</html>
